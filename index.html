@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CPF Manager — MÉTODOS MG</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --green:#16a34a;--green-dark:#14532d;--green-light:#bbf7d0;--green-mid:#22c55e;
+  --bg:#0a0f0d;--bg2:#111912;--bg3:#182119;--surface:#1a2e1e;--surface2:#1f3624;
+  --border:#2d4a32;--border2:#3d6644;
+  --text:#e8f5e9;--text2:#a7c4ab;--text3:#6b9470;
+  --red:#ef4444;--red-bg:#2a1414;--amber:#f59e0b;--amber-bg:#2a1f0a;
+  --blue:#60a5fa;--blue-bg:#0f1e2e;
+  --radius:10px;--radius-lg:16px;
+}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;min-height:100vh}
+.shell{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:220px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.main{flex:1;overflow-y:auto;background:var(--bg)}
+.logo{padding:20px 16px 16px;border-bottom:1px solid var(--border)}
+.logo-tag{font-size:10px;font-weight:700;letter-spacing:2px;color:var(--green);text-transform:uppercase}
+.logo-title{font-size:18px;font-weight:800;color:var(--text);margin-top:4px;line-height:1.1}
+.logo-sub{font-size:11px;color:var(--text3);margin-top:3px}
+.nav{padding:12px 8px;flex:1}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 10px;border-radius:8px;cursor:pointer;color:var(--text2);font-size:13px;font-weight:500;transition:all .15s;margin-bottom:2px;border:none;background:none;width:100%;text-align:left}
+.nav-item:hover{background:var(--surface);color:var(--text)}
+.nav-item.active{background:var(--green-dark);color:var(--green-light);font-weight:700}
+.nav-icon{width:18px;text-align:center;font-size:15px}
+.sidebar-footer{padding:12px 16px;border-top:1px solid var(--border)}
+.stat-pill{background:var(--surface);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--text2);display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.stat-pill span{font-weight:700;color:var(--green-mid)}
+.page-header{padding:24px 28px 0;display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+.page-title{font-size:22px;font-weight:800;color:var(--text)}
+.page-sub{font-size:13px;color:var(--text3);margin-top:2px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .15s}
+.btn-green{background:var(--green);color:#fff}
+.btn-green:hover{background:#15803d}
+.btn-ghost{background:var(--surface);color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--surface2);color:var(--text)}
+.btn-danger{background:var(--red-bg);color:var(--red);border:1px solid #4a1f1f}
+.btn-danger:hover{background:#3a1a1a}
+.btn-sm{padding:6px 12px;font-size:12px}
+.content{padding:0 28px 28px}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px 20px}
+.kpi-label{font-size:11px;font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:8px}
+.kpi-value{font-size:26px;font-weight:800;color:var(--text);line-height:1}
+.kpi-sub{font-size:12px;color:var(--text3);margin-top:4px}
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px}
+.chart-title{font-size:13px;font-weight:700;color:var(--text2);margin-bottom:16px;text-transform:uppercase;letter-spacing:.5px}
+.chart-wrap{position:relative;height:180px}
+.table-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:18px}
+.table-header{padding:16px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border)}
+.table-title{font-size:13px;font-weight:700;color:var(--text);text-transform:uppercase;letter-spacing:.5px}
+table{width:100%;border-collapse:collapse}
+th{padding:10px 14px;text-align:left;font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;background:var(--bg2);border-bottom:1px solid var(--border)}
+td{padding:11px 14px;font-size:13px;color:var(--text);border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface2)}
+.actions{display:flex;gap:6px}
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.3px}
+.badge-green{background:#14532d;color:#86efac}
+.badge-red{background:#450a0a;color:#fca5a5}
+.badge-amber{background:#451a03;color:#fde68a}
+.badge-blue{background:#0c2340;color:#93c5fd}
+.badge-gray{background:#1f2a1f;color:var(--text3)}
+.filters{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+input[type=text],input[type=number],select,textarea{background:var(--bg2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 12px;font-size:13px;outline:none;transition:border .15s;font-family:inherit}
+input[type=text]:focus,input[type=number]:focus,select:focus,textarea:focus{border-color:var(--green)}
+input[type=text]::placeholder{color:var(--text3)}
+select option{background:var(--bg2)}
+.search-input{flex:1;min-width:180px}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);width:100%;max-width:520px;max-height:90vh;overflow-y:auto}
+.modal-head{padding:20px 24px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.modal-title{font-size:16px;font-weight:700;color:var(--text)}
+.modal-body{padding:20px 24px}
+.modal-foot{padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px}
+.form-row{margin-bottom:14px}
+.form-label{display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
+.form-row input,.form-row select,.form-row textarea{width:100%}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+textarea{resize:vertical;min-height:70px}
+.close-btn{background:none;border:none;color:var(--text3);font-size:20px;cursor:pointer;line-height:1;padding:4px}
+.close-btn:hover{color:var(--text)}
+.cpf-block{margin-bottom:16px}
+.cpf-block-header{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.cpf-block-header:hover{border-color:var(--border2)}
+.cpf-info{display:flex;align-items:center;gap:12px}
+.cpf-avatar{width:36px;height:36px;border-radius:50%;background:var(--green-dark);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--green-light);flex-shrink:0}
+.cpf-name{font-size:14px;font-weight:700;color:var(--text)}
+.cpf-doc{font-size:12px;color:var(--text3)}
+.cpf-casas-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;padding:12px 0 0}
+.casa-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px}
+.casa-card-name{font-size:13px;font-weight:700;color:var(--text);margin-bottom:6px}
+.casa-card-meta{font-size:11px;color:var(--text3);margin-bottom:8px}
+.casa-card-badges{display:flex;flex-wrap:wrap;gap:4px}
+.casa-actions{display:flex;gap:4px;margin-top:8px}
+.mini-btn{background:var(--surface);border:1px solid var(--border);color:var(--text2);font-size:11px;padding:4px 8px;border-radius:6px;cursor:pointer;font-weight:600}
+.mini-btn:hover{background:var(--surface2)}
+.mini-btn-danger{background:var(--red-bg);color:var(--red);border-color:#3a1a1a}
+.empty{text-align:center;padding:48px 20px;color:var(--text3)}
+.empty-icon{font-size:40px;margin-bottom:12px}
+.empty h3{font-size:15px;color:var(--text2);margin-bottom:6px}
+.empty p{font-size:13px}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border)}
+</style>
+</head>
+<body>
+<div class="shell" id="app">
+  <div class="sidebar">
+    <div class="logo">
+      <div class="logo-tag">⚡ Fail Green</div>
+      <div class="logo-title">CPF Manager</div>
+      <div class="logo-sub">MÉTODOS MG</div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sidebar-footer" id="sidebar-stats"></div>
+  </div>
+  <div class="main" id="main"></div>
+</div>
+
+<script>
+const CASAS_LIST = ['Bet365','Betano','Sportingbet','KTO','Superbet','Pinnacle','Novibet','Betnacional','Betfair','Rivalo','Vaidebet','Reals'];
+const OBJ_LIST = ['Duplo Green','Freebet','Surebet','Extração','Outro'];
+const STATUS_CASA = ['Disponível','Ativa','Bloqueada','Pendente','Encerrada'];
+const OP_TIPOS = ['Duplo Green','Freebet','Surebet','Extração'];
+
+function store(key){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return[]}}
+function save(key,data){localStorage.setItem(key,JSON.stringify(data))}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function fmt(n){return'R$ '+Number(n||0).toLocaleString('pt-BR',{minimumFractionDigits:2})}
+function initials(name){return(name||'?').split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase()}
+function today(){return new Date().toLocaleDateString('pt-BR')}
+
+let page = 'dashboard';
+let modal = null;
+let expandedCPF = {};
+
+const pages = [
+  {id:'dashboard',icon:'📊',label:'Dashboard'},
+  {id:'cpfs',icon:'🪪',label:'CPFs'},
+  {id:'casas',icon:'🏠',label:'Casas'},
+  {id:'log',icon:'📝',label:'Log de Ops'},
+];
+
+const getCPFs=()=>store('mg_cpfs');
+const getCasas=()=>store('mg_casas');
+const getLogs=()=>store('mg_logs');
+const saveCPFs=d=>save('mg_cpfs',d);
+const saveCasas=d=>save('mg_casas',d);
+const saveLogs=d=>save('mg_logs',d);
+
+function seed(){
+  if(store('mg_cpfs').length) return;
+  const cpfs=[
+    {id:'c1',nome:'João Silva',cpf:'123.456.789-00',nascimento:'15/03/1990',email:'joao@email.com',tel:'(71)99001-0001',custo:25,origem:'Loja CPF',obs:'Ok',ativo:true},
+    {id:'c2',nome:'Maria Santos',cpf:'987.654.321-00',nascimento:'22/07/1985',email:'maria@email.com',tel:'(71)99001-0002',custo:30,origem:'Indicação',obs:'',ativo:true},
+    {id:'c3',nome:'Pedro Costa',cpf:'111.222.333-00',nascimento:'05/11/1995',email:'pedro@email.com',tel:'(71)99001-0003',custo:20,origem:'Loja CPF',obs:'Verificando',ativo:false},
+    {id:'c4',nome:'Ana Oliveira',cpf:'444.555.666-00',nascimento:'30/06/1992',email:'ana@email.com',tel:'(71)99001-0004',custo:25,origem:'Amigo',obs:'',ativo:true},
+  ];
+  const casas=[
+    {id:'h1',cpfId:'c1',casa:'Bet365',login:'joao@email.com',senha:'Pass123!',criada:true,depositada:true,deposito:100,bonus:200,saldo:287,dataDep:'15/01/2025',dataCriacao:'14/01/2025',objetivo:'Duplo Green',status:'Ativa',obs:'Bônus 200%'},
+    {id:'h2',cpfId:'c1',casa:'Betano',login:'joao@email.com',senha:'Pass123!',criada:true,depositada:false,deposito:0,bonus:0,saldo:0,dataDep:'',dataCriacao:'16/01/2025',objetivo:'Freebet',status:'Disponível',obs:''},
+    {id:'h3',cpfId:'c2',casa:'Bet365',login:'maria@email.com',senha:'Pass456!',criada:true,depositada:true,deposito:100,bonus:150,saldo:245,dataDep:'20/01/2025',dataCriacao:'19/01/2025',objetivo:'Freebet',status:'Ativa',obs:''},
+    {id:'h4',cpfId:'c2',casa:'KTO',login:'maria@email.com',senha:'Pass456!',criada:true,depositada:true,deposito:80,bonus:80,saldo:160,dataDep:'22/01/2025',dataCriacao:'21/01/2025',objetivo:'Duplo Green',status:'Ativa',obs:'Delay 6s'},
+    {id:'h5',cpfId:'c3',casa:'Superbet',login:'pedro@email.com',senha:'Pass789!',criada:true,depositada:false,deposito:0,bonus:0,saldo:0,dataDep:'',dataCriacao:'25/01/2025',objetivo:'Surebet',status:'Bloqueada',obs:'Verificação'},
+    {id:'h6',cpfId:'c4',casa:'Betano',login:'ana@email.com',senha:'Pass321!',criada:true,depositada:true,deposito:100,bonus:200,saldo:312,dataDep:'26/01/2025',dataCriacao:'25/01/2025',objetivo:'Duplo Green',status:'Ativa',obs:''},
+    {id:'h7',cpfId:'c4',casa:'Pinnacle',login:'ana@email.com',senha:'Pass321!',criada:true,depositada:true,deposito:200,bonus:0,saldo:185,dataDep:'28/01/2025',dataCriacao:'27/01/2025',objetivo:'Surebet',status:'Ativa',obs:''},
+  ];
+  const logs=[
+    {id:'l1',cpfId:'c1',casa:'Bet365',tipo:'Duplo Green',entrada:50,resultado:145,data:'10/01/2025',status:'green',par:'',obs:'Gol 73min'},
+    {id:'l2',cpfId:'c2',casa:'KTO',tipo:'Duplo Green',entrada:50,resultado:0,data:'11/01/2025',status:'red',par:'',obs:'Sem delay'},
+    {id:'l3',cpfId:'c4',casa:'Betano',tipo:'Freebet',entrada:0,resultado:120,data:'12/01/2025',status:'green',par:'',obs:'Freebet R$100'},
+    {id:'l4',cpfId:'c1',casa:'Bet365',tipo:'Surebet',entrada:100,resultado:108,data:'13/01/2025',status:'green',par:'Maria/KTO',obs:''},
+    {id:'l5',cpfId:'c4',casa:'Pinnacle',tipo:'Surebet',entrada:200,resultado:214,data:'15/01/2025',status:'green',par:'João/Bet365',obs:'2% garantido'},
+  ];
+  saveCPFs(cpfs); saveCasas(casas); saveLogs(logs);
+}
+seed();
+
+function render(){
+  renderNav();
+  renderSideStats();
+  const m=document.getElementById('main');
+  if(page==='dashboard') m.innerHTML=pageDashboard();
+  else if(page==='cpfs') m.innerHTML=pageCPFs();
+  else if(page==='casas') m.innerHTML=pageCasas();
+  else if(page==='log') m.innerHTML=pageLog();
+  if(page==='dashboard') initCharts();
+  if(modal) renderModal();
+}
+
+function renderNav(){
+  document.getElementById('nav').innerHTML=pages.map(p=>`
+    <button class="nav-item ${page===p.id?'active':''}" onclick="goPage('${p.id}')">
+      <span class="nav-icon">${p.icon}</span>
+      <span>${p.label}</span>
+    </button>`).join('');
+}
+
+function renderSideStats(){
+  const cpfs=getCPFs(), casas=getCasas();
+  const ativos=cpfs.filter(c=>c.ativo).length;
+  const dep=casas.filter(c=>c.depositada).length;
+  document.getElementById('sidebar-stats').innerHTML=`
+    <div class="stat-pill">CPFs ativos <span>${ativos}</span></div>
+    <div class="stat-pill">Depositadas <span>${dep}</span></div>
+  `;
+}
+
+function goPage(p){page=p;modal=null;render()}
+
+// ── DASHBOARD ───────────────────────────────────────────────
+function pageDashboard(){
+  const cpfs=getCPFs(), casas=getCasas(), logs=getLogs();
+  const totalCPF=cpfs.length;
+  const ativoCPF=cpfs.filter(c=>c.ativo).length;
+  const totalCasas=casas.length;
+  const depositadas=casas.filter(c=>c.depositada).length;
+  const disponiveis=casas.filter(c=>c.status==='Disponível').length;
+  const totalDep=casas.reduce((a,c)=>a+(+c.deposito||0),0);
+  const totalSaldo=casas.reduce((a,c)=>a+(+c.saldo||0),0);
+  const totalBonus=casas.reduce((a,c)=>a+(+c.bonus||0),0);
+  const totalEntrada=logs.reduce((a,l)=>a+(+l.entrada||0),0);
+  const totalResult=logs.reduce((a,l)=>a+(+l.resultado||0),0);
+  const lucro=totalResult-totalEntrada;
+  const greens=logs.filter(l=>l.status==='green').length;
+  const reds=logs.filter(l=>l.status==='red').length;
+  return `
+  <div class="page-header">
+    <div><div class="page-title">Dashboard</div><div class="page-sub">Visão geral da operação — atualizado em tempo real</div></div>
+  </div>
+  <div class="content">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Lucro Total</div><div class="kpi-value" style="color:#4ade80">${fmt(lucro)}</div><div class="kpi-sub">${logs.length} operações</div></div>
+      <div class="kpi"><div class="kpi-label">Saldo nas Casas</div><div class="kpi-value">${fmt(totalSaldo)}</div><div class="kpi-sub">Depositado: ${fmt(totalDep)}</div></div>
+      <div class="kpi"><div class="kpi-label">Bônus Recebidos</div><div class="kpi-value">${fmt(totalBonus)}</div><div class="kpi-sub">${depositadas} contas c/ bônus</div></div>
+      <div class="kpi"><div class="kpi-label">Casas Disponíveis</div><div class="kpi-value">${disponiveis}</div><div class="kpi-sub">de ${totalCasas} criadas</div></div>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">CPFs Ativos</div><div class="kpi-value">${ativoCPF}</div><div class="kpi-sub">de ${totalCPF} total</div></div>
+      <div class="kpi"><div class="kpi-label">Greens</div><div class="kpi-value" style="color:#4ade80">🟢 ${greens}</div><div class="kpi-sub">Taxa: ${logs.length?Math.round(greens/logs.length*100):0}%</div></div>
+      <div class="kpi"><div class="kpi-label">Reds</div><div class="kpi-value" style="color:#f87171">🔴 ${reds}</div><div class="kpi-sub">Taxa: ${logs.length?Math.round(reds/logs.length*100):0}%</div></div>
+      <div class="kpi"><div class="kpi-label">Casas Depositadas</div><div class="kpi-value">${depositadas}</div><div class="kpi-sub">de ${totalCasas} total</div></div>
+    </div>
+    <div class="charts-grid">
+      <div class="chart-card"><div class="chart-title">Greens vs Reds por Tipo</div><div class="chart-wrap"><canvas id="ch1"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">Distribuição por Casa</div><div class="chart-wrap"><canvas id="ch2"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">Lucro por Operação (R$)</div><div class="chart-wrap"><canvas id="ch3"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">Objetivos das Contas</div><div class="chart-wrap"><canvas id="ch4"></canvas></div></div>
+    </div>
+    <div class="table-card">
+      <div class="table-header"><span class="table-title">Últimas Operações</span></div>
+      <table><thead><tr><th>Data</th><th>CPF</th><th>Casa</th><th>Tipo</th><th>Entrada</th><th>Resultado</th><th>Lucro</th><th>Status</th></tr></thead><tbody>
+      ${[...logs].reverse().slice(0,6).map(l=>{
+        const cpf=getCPFs().find(c=>c.id===l.cpfId);
+        const lucroL=((+l.resultado||0)-(+l.entrada||0));
+        return`<tr><td>${l.data}</td><td>${cpf?cpf.nome.split(' ')[0]:'—'}</td><td>${l.casa}</td><td><span class="badge badge-blue">${l.tipo}</span></td>
+        <td>${fmt(l.entrada)}</td><td>${fmt(l.resultado)}</td>
+        <td style="font-weight:700;color:${lucroL>=0?'#4ade80':'#f87171'}">${fmt(lucroL)}</td>
+        <td><span class="badge ${l.status==='green'?'badge-green':l.status==='red'?'badge-red':'badge-amber'}">${l.status.toUpperCase()}</span></td></tr>`;
+      }).join('')||'<tr><td colspan="8"><div class="empty"><div class="empty-icon">📝</div><h3>Nenhuma operação</h3></div></td></tr>'}
+      </tbody></table>
+    </div>
+  </div>`;
+}
+
+function initCharts(){
+  const logs=getLogs(), casas=getCasas();
+  const tc='#6b9470'; const gc='#2d4a32';
+  const base={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:tc,font:{size:11}}}},scales:{x:{ticks:{color:tc},grid:{color:gc}},y:{ticks:{color:tc},grid:{color:gc}}}};
+  const pie={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:tc,font:{size:11},boxWidth:12}}}};
+  const pal=['#16a34a','#22c55e','#4ade80','#86efac','#bbf7d0','#a7f3d0','#6ee7b7','#34d399'];
+
+  new Chart(document.getElementById('ch1'),{type:'bar',data:{labels:OP_TIPOS,datasets:[
+    {label:'Green',data:OP_TIPOS.map(t=>logs.filter(l=>l.tipo===t&&l.status==='green').length),backgroundColor:'#16a34a88',borderColor:'#22c55e',borderWidth:1},
+    {label:'Red',data:OP_TIPOS.map(t=>logs.filter(l=>l.tipo===t&&l.status==='red').length),backgroundColor:'#ef444488',borderColor:'#ef4444',borderWidth:1}
+  ]},options:{...base}});
+
+  const casaMap={};
+  casas.forEach(c=>{casaMap[c.casa]=(casaMap[c.casa]||0)+1});
+  new Chart(document.getElementById('ch2'),{type:'doughnut',data:{labels:Object.keys(casaMap),datasets:[{data:Object.values(casaMap),backgroundColor:pal,borderColor:'#1a2e1e',borderWidth:2}]},options:{...pie}});
+
+  const sl=[...logs].sort((a,b)=>a.data.localeCompare(b.data));
+  const lv=sl.map(l=>(+l.resultado||0)-(+l.entrada||0));
+  new Chart(document.getElementById('ch3'),{type:'bar',data:{labels:sl.map(l=>l.data),datasets:[{label:'Lucro',data:lv,backgroundColor:lv.map(v=>v>=0?'#16a34a88':'#ef444488'),borderColor:lv.map(v=>v>=0?'#22c55e':'#ef4444'),borderWidth:1}]},options:{...base,plugins:{legend:{display:false}}}});
+
+  const objMap={};
+  casas.forEach(c=>{objMap[c.objetivo]=(objMap[c.objetivo]||0)+1});
+  new Chart(document.getElementById('ch4'),{type:'pie',data:{labels:Object.keys(objMap),datasets:[{data:Object.values(objMap),backgroundColor:pal,borderColor:'#1a2e1e',borderWidth:2}]},options:{...pie}});
+}
+
+// ── CPFs ────────────────────────────────────────────────────
+let cpfSearch='';
+function pageCPFs(){
+  const cpfs=getCPFs().filter(c=>!cpfSearch||c.nome.toLowerCase().includes(cpfSearch.toLowerCase())||c.cpf.includes(cpfSearch));
+  const casas=getCasas();
+  return`
+  <div class="page-header">
+    <div><div class="page-title">Estoque de CPFs</div><div class="page-sub">${getCPFs().length} CPFs cadastrados</div></div>
+    <button class="btn btn-green" onclick="openModal('addCPF')">+ Novo CPF</button>
+  </div>
+  <div class="content">
+    <div class="filters">
+      <input type="text" class="search-input" placeholder="Buscar por nome ou CPF..." value="${cpfSearch}" oninput="cpfSearch=this.value;document.getElementById('main').innerHTML=pageCPFs()">
+    </div>
+    <div class="table-card">
+      <table><thead><tr><th>Titular</th><th>CPF</th><th>Custo</th><th>Origem</th><th>Casas</th><th>Depositadas</th><th>Disp.</th><th>Status</th><th></th></tr></thead><tbody>
+      ${cpfs.length?cpfs.map(c=>{
+        const myCasas=casas.filter(h=>h.cpfId===c.id);
+        const dep=myCasas.filter(h=>h.depositada).length;
+        const disp=myCasas.filter(h=>h.status==='Disponível').length;
+        return`<tr>
+          <td><div style="display:flex;align-items:center;gap:10px">
+            <div style="width:32px;height:32px;border-radius:50%;background:${c.ativo?'var(--green-dark)':'var(--surface2)'};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:${c.ativo?'var(--green-light)':'var(--text3)'};flex-shrink:0">${initials(c.nome)}</div>
+            <div><div style="font-weight:700">${c.nome}</div><div style="font-size:11px;color:var(--text3)">${c.email||''}</div></div></div></td>
+          <td style="font-family:monospace;color:var(--text2)">${c.cpf}</td>
+          <td style="color:var(--green-mid);font-weight:700">${fmt(c.custo)}</td>
+          <td><span class="badge badge-gray">${c.origem||'—'}</span></td>
+          <td style="font-weight:700">${myCasas.length}</td>
+          <td><span class="badge ${dep?'badge-green':'badge-gray'}">${dep}</span></td>
+          <td><span class="badge ${disp?'badge-blue':'badge-gray'}">${disp}</span></td>
+          <td><span class="badge ${c.ativo?'badge-green':'badge-red'}">${c.ativo?'ATIVO':'INATIVO'}</span></td>
+          <td><div class="actions">
+            <button class="btn btn-ghost btn-sm" onclick="openModal('editCPF','${c.id}')">✏️</button>
+            <button class="btn btn-danger btn-sm" onclick="delCPF('${c.id}')">🗑</button>
+          </div></td>
+        </tr>`;
+      }).join(''):`<tr><td colspan="9"><div class="empty"><div class="empty-icon">🪪</div><h3>Nenhum CPF cadastrado</h3><p>Clique em "+ Novo CPF" para começar</p></div></td></tr>`}
+      </tbody></table>
+    </div>
+  </div>`;
+}
+
+function delCPF(id){
+  if(!confirm('Excluir este CPF e todas as suas casas?')) return;
+  saveCPFs(getCPFs().filter(c=>c.id!==id));
+  saveCasas(getCasas().filter(c=>c.cpfId!==id));
+  render();
+}
+
+// ── CASAS ───────────────────────────────────────────────────
+let casaFilter='';
+let casaObj='';
+function pageCasas(){
+  const cpfs=getCPFs();
+  let casas=getCasas();
+  if(casaFilter) casas=casas.filter(c=>c.casa===casaFilter);
+  if(casaObj) casas=casas.filter(c=>c.objetivo===casaObj);
+  const byCPF={};
+  casas.forEach(c=>{if(!byCPF[c.cpfId])byCPF[c.cpfId]=[];byCPF[c.cpfId].push(c)});
+  return`
+  <div class="page-header">
+    <div><div class="page-title">Casas por CPF</div><div class="page-sub">${getCasas().length} contas cadastradas</div></div>
+    <button class="btn btn-green" onclick="openModal('addCasa')">+ Nova Conta</button>
+  </div>
+  <div class="content">
+    <div class="filters">
+      <select style="min-width:160px" onchange="casaFilter=this.value;document.getElementById('main').innerHTML=pageCasas()">
+        <option value="">Todas as casas</option>
+        ${CASAS_LIST.map(c=>`<option value="${c}" ${casaFilter===c?'selected':''}>${c}</option>`).join('')}
+      </select>
+      <select style="min-width:160px" onchange="casaObj=this.value;document.getElementById('main').innerHTML=pageCasas()">
+        <option value="">Todos objetivos</option>
+        ${OBJ_LIST.map(o=>`<option value="${o}" ${casaObj===o?'selected':''}>${o}</option>`).join('')}
+      </select>
+    </div>
+    ${cpfs.map(cpf=>{
+      const myCasas=byCPF[cpf.id];
+      if(!myCasas||!myCasas.length) return '';
+      const isOpen=expandedCPF[cpf.id]!==false;
+      return`<div class="cpf-block">
+        <div class="cpf-block-header" onclick="expandedCPF['${cpf.id}']=!${isOpen};document.getElementById('main').innerHTML=pageCasas()">
+          <div class="cpf-info">
+            <div class="cpf-avatar">${initials(cpf.nome)}</div>
+            <div><div class="cpf-name">${cpf.nome}</div><div class="cpf-doc">${cpf.cpf} · ${myCasas.length} contas</div></div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span class="badge badge-green">${myCasas.filter(c=>c.depositada).length} dep.</span>
+            <span class="badge badge-blue">${myCasas.filter(c=>c.status==='Disponível').length} disp.</span>
+            <span style="color:var(--text3);font-size:12px">${isOpen?'▲':'▼'}</span>
+          </div>
+        </div>
+        ${isOpen?`<div class="cpf-casas-grid">
+          ${myCasas.map(h=>`<div class="casa-card">
+            <div class="casa-card-name">🏠 ${h.casa}</div>
+            <div class="casa-card-meta">Login: ${h.login||'—'}<br>Depósito: ${fmt(h.deposito)} · Saldo: <strong style="color:var(--green-mid)">${fmt(h.saldo)}</strong></div>
+            <div class="casa-card-badges">
+              <span class="badge ${h.criada?'badge-green':'badge-red'}">${h.criada?'Criada':'Pendente'}</span>
+              <span class="badge ${h.depositada?'badge-green':'badge-amber'}">${h.depositada?'Dep.':'Sem dep.'}</span>
+              <span class="badge ${h.status==='Ativa'?'badge-green':h.status==='Bloqueada'?'badge-red':h.status==='Disponível'?'badge-blue':'badge-gray'}">${h.status}</span>
+              <span class="badge badge-gray">${h.objetivo}</span>
+            </div>
+            <div class="casa-actions">
+              <button class="mini-btn" onclick="openModal('editCasa','${h.id}')">✏️ Editar</button>
+              <button class="mini-btn mini-btn-danger" onclick="delCasa('${h.id}')">🗑</button>
+            </div>
+          </div>`).join('')}
+        </div>`:''}
+      </div>`;
+    }).join('')||`<div class="empty"><div class="empty-icon">🏠</div><h3>Nenhuma conta encontrada</h3></div>`}
+  </div>`;
+}
+
+function delCasa(id){
+  if(!confirm('Excluir esta conta?')) return;
+  saveCasas(getCasas().filter(c=>c.id!==id));
+  render();
+}
+
+// ── LOG ─────────────────────────────────────────────────────
+let logFilter='';
+let logTipo='';
+function pageLog(){
+  let logs=getLogs();
+  if(logFilter) logs=logs.filter(l=>l.status===logFilter);
+  if(logTipo) logs=logs.filter(l=>l.tipo===logTipo);
+  const sorted=[...logs].reverse();
+  const totalL=logs.reduce((a,l)=>a+(+l.resultado||0)-(+l.entrada||0),0);
+  return`
+  <div class="page-header">
+    <div><div class="page-title">Log de Operações</div><div class="page-sub">Lucro filtrado: <span style="color:${totalL>=0?'#4ade80':'#f87171'};font-weight:700">${fmt(totalL)}</span></div></div>
+    <button class="btn btn-green" onclick="openModal('addLog')">+ Registrar Op.</button>
+  </div>
+  <div class="content">
+    <div class="filters">
+      <select style="min-width:140px" onchange="logFilter=this.value;document.getElementById('main').innerHTML=pageLog()">
+        <option value="">Todos status</option>
+        <option value="green" ${logFilter==='green'?'selected':''}>🟢 Green</option>
+        <option value="red" ${logFilter==='red'?'selected':''}>🔴 Red</option>
+        <option value="pending" ${logFilter==='pending'?'selected':''}>⏳ Pendente</option>
+      </select>
+      <select style="min-width:160px" onchange="logTipo=this.value;document.getElementById('main').innerHTML=pageLog()">
+        <option value="">Todos os tipos</option>
+        ${OP_TIPOS.map(t=>`<option value="${t}" ${logTipo===t?'selected':''}>${t}</option>`).join('')}
+      </select>
+    </div>
+    <div class="table-card">
+      <table><thead><tr><th>Data</th><th>CPF</th><th>Casa</th><th>Tipo</th><th>Entrada</th><th>Resultado</th><th>Lucro</th><th>Par</th><th>Status</th><th></th></tr></thead><tbody>
+      ${sorted.length?sorted.map(l=>{
+        const cpf=getCPFs().find(c=>c.id===l.cpfId);
+        const lucroL=(+l.resultado||0)-(+l.entrada||0);
+        return`<tr>
+          <td>${l.data}</td>
+          <td>${cpf?cpf.nome.split(' ')[0]:'—'}</td>
+          <td><strong>${l.casa}</strong></td>
+          <td><span class="badge badge-blue">${l.tipo}</span></td>
+          <td>${fmt(l.entrada)}</td>
+          <td>${fmt(l.resultado)}</td>
+          <td style="font-weight:700;color:${lucroL>=0?'#4ade80':'#f87171'}">${fmt(lucroL)}</td>
+          <td style="font-size:12px;color:var(--text3)">${l.par||'—'}</td>
+          <td><span class="badge ${l.status==='green'?'badge-green':l.status==='red'?'badge-red':'badge-amber'}">${l.status.toUpperCase()}</span></td>
+          <td><button class="btn btn-danger btn-sm" onclick="delLog('${l.id}')">🗑</button></td>
+        </tr>`;
+      }).join(''):`<tr><td colspan="10"><div class="empty"><div class="empty-icon">📝</div><h3>Nenhuma operação registrada</h3></div></td></tr>`}
+      </tbody></table>
+    </div>
+  </div>`;
+}
+
+function delLog(id){
+  if(!confirm('Excluir este registro?')) return;
+  saveLogs(getLogs().filter(l=>l.id!==id));
+  render();
+}
+
+// ── MODAIS ──────────────────────────────────────────────────
+function openModal(type, id=null){modal={type,id};render()}
+function closeModal(){modal=null;render()}
+
+function renderModal(){
+  const overlay=document.createElement('div');
+  overlay.className='modal-overlay';
+  overlay.onclick=e=>{if(e.target===overlay)closeModal()};
+  overlay.innerHTML=getModalHTML();
+  document.body.appendChild(overlay);
+}
+
+function getModalHTML(){
+  const {type,id}=modal;
+  if(type==='addCPF'||type==='editCPF') return modalCPF(id);
+  if(type==='addCasa'||type==='editCasa') return modalCasa(id);
+  if(type==='addLog') return modalLog();
+  return '';
+}
+
+function modalCPF(id){
+  const c=id?getCPFs().find(x=>x.id===id):{};
+  return`<div class="modal">
+    <div class="modal-head"><span class="modal-title">${id?'Editar':'Novo'} CPF</span><button class="close-btn" onclick="closeModal()">×</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-row"><label class="form-label">Nome completo</label><input type="text" id="f-nome" value="${c.nome||''}"></div>
+        <div class="form-row"><label class="form-label">CPF</label><input type="text" id="f-cpf" placeholder="000.000.000-00" value="${c.cpf||''}"></div>
+        <div class="form-row"><label class="form-label">Data Nasc.</label><input type="text" id="f-nasc" placeholder="DD/MM/AAAA" value="${c.nascimento||''}"></div>
+        <div class="form-row"><label class="form-label">Custo pago (R$)</label><input type="number" id="f-custo" value="${c.custo||''}"></div>
+        <div class="form-row"><label class="form-label">E-mail</label><input type="text" id="f-email" value="${c.email||''}"></div>
+        <div class="form-row"><label class="form-label">Telefone</label><input type="text" id="f-tel" value="${c.tel||''}"></div>
+        <div class="form-row"><label class="form-label">Origem</label><select id="f-origem"><option value="">Selecionar</option>${['Loja CPF','Indicação','Amigo','Outro'].map(o=>`<option ${c.origem===o?'selected':''}>${o}</option>`).join('')}</select></div>
+        <div class="form-row"><label class="form-label">Status</label><select id="f-ativo"><option value="true" ${c.ativo!==false?'selected':''}>Ativo</option><option value="false" ${c.ativo===false?'selected':''}>Inativo</option></select></div>
+      </div>
+      <div class="form-row"><label class="form-label">Observações</label><textarea id="f-obs">${c.obs||''}</textarea></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-green" onclick="saveCPFForm('${id||''}')">Salvar</button>
+    </div>
+  </div>`;
+}
+
+function saveCPFForm(id){
+  const g=x=>document.getElementById(x).value;
+  const cpfs=getCPFs();
+  const obj={id:id||uid(),nome:g('f-nome'),cpf:g('f-cpf'),nascimento:g('f-nasc'),email:g('f-email'),tel:g('f-tel'),custo:+g('f-custo'),origem:g('f-origem'),obs:g('f-obs'),ativo:g('f-ativo')==='true'};
+  if(!obj.nome) return alert('Informe o nome');
+  if(id){const i=cpfs.findIndex(c=>c.id===id);cpfs[i]=obj;}else cpfs.push(obj);
+  saveCPFs(cpfs);closeModal();
+}
+
+function modalCasa(id){
+  const h=id?getCasas().find(x=>x.id===id):{};
+  const cpfs=getCPFs();
+  return`<div class="modal">
+    <div class="modal-head"><span class="modal-title">${id?'Editar':'Nova'} Conta</span><button class="close-btn" onclick="closeModal()">×</button></div>
+    <div class="modal-body">
+      <div class="form-row"><label class="form-label">CPF / Titular</label>
+        <select id="f-cpfid"><option value="">Selecionar CPF</option>${cpfs.map(c=>`<option value="${c.id}" ${h.cpfId===c.id?'selected':''}>${c.nome} — ${c.cpf}</option>`).join('')}</select></div>
+      <div class="form-grid">
+        <div class="form-row"><label class="form-label">Casa</label><select id="f-casa">${CASAS_LIST.map(c=>`<option ${h.casa===c?'selected':''}>${c}</option>`).join('')}</select></div>
+        <div class="form-row"><label class="form-label">Objetivo</label><select id="f-obj">${OBJ_LIST.map(o=>`<option ${h.objetivo===o?'selected':''}>${o}</option>`).join('')}</select></div>
+        <div class="form-row"><label class="form-label">Login</label><input type="text" id="f-login" value="${h.login||''}"></div>
+        <div class="form-row"><label class="form-label">Senha</label><input type="text" id="f-senha" value="${h.senha||''}"></div>
+        <div class="form-row"><label class="form-label">Conta Criada?</label><select id="f-criada"><option value="true" ${h.criada?'selected':''}>Sim</option><option value="false" ${!h.criada?'selected':''}>Não</option></select></div>
+        <div class="form-row"><label class="form-label">Depositada?</label><select id="f-dep"><option value="true" ${h.depositada?'selected':''}>Sim</option><option value="false" ${!h.depositada?'selected':''}>Não</option></select></div>
+        <div class="form-row"><label class="form-label">Depósito (R$)</label><input type="number" id="f-deposito" value="${h.deposito||0}"></div>
+        <div class="form-row"><label class="form-label">Bônus (R$)</label><input type="number" id="f-bonus" value="${h.bonus||0}"></div>
+        <div class="form-row"><label class="form-label">Saldo Atual (R$)</label><input type="number" id="f-saldo" value="${h.saldo||0}"></div>
+        <div class="form-row"><label class="form-label">Status</label><select id="f-status">${STATUS_CASA.map(s=>`<option ${h.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+        <div class="form-row"><label class="form-label">Data Criação</label><input type="text" id="f-datac" placeholder="DD/MM/AAAA" value="${h.dataCriacao||''}"></div>
+        <div class="form-row"><label class="form-label">Data Depósito</label><input type="text" id="f-datad" placeholder="DD/MM/AAAA" value="${h.dataDep||''}"></div>
+      </div>
+      <div class="form-row"><label class="form-label">Observações</label><textarea id="f-obsC">${h.obs||''}</textarea></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-green" onclick="saveCasaForm('${id||''}')">Salvar</button>
+    </div>
+  </div>`;
+}
+
+function saveCasaForm(id){
+  const g=x=>document.getElementById(x).value;
+  const casas=getCasas();
+  const obj={id:id||uid(),cpfId:g('f-cpfid'),casa:g('f-casa'),login:g('f-login'),senha:g('f-senha'),criada:g('f-criada')==='true',depositada:g('f-dep')==='true',deposito:+g('f-deposito'),bonus:+g('f-bonus'),saldo:+g('f-saldo'),dataDep:g('f-datad'),dataCriacao:g('f-datac'),objetivo:g('f-obj'),status:g('f-status'),obs:g('f-obsC')};
+  if(!obj.cpfId) return alert('Selecione o CPF');
+  if(id){const i=casas.findIndex(c=>c.id===id);casas[i]=obj;}else casas.push(obj);
+  saveCasas(casas);closeModal();
+}
+
+function modalLog(){
+  const cpfs=getCPFs();
+  return`<div class="modal">
+    <div class="modal-head"><span class="modal-title">Registrar Operação</span><button class="close-btn" onclick="closeModal()">×</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-row"><label class="form-label">CPF / Titular</label><select id="l-cpf"><option value="">Selecionar</option>${cpfs.map(c=>`<option value="${c.id}">${c.nome.split(' ')[0]}</option>`).join('')}</select></div>
+        <div class="form-row"><label class="form-label">Casa</label><select id="l-casa"><option value="">Selecionar</option>${CASAS_LIST.map(c=>`<option>${c}</option>`).join('')}</select></div>
+        <div class="form-row"><label class="form-label">Tipo</label><select id="l-tipo">${OP_TIPOS.map(t=>`<option>${t}</option>`).join('')}</select></div>
+        <div class="form-row"><label class="form-label">Data</label><input type="text" id="l-data" value="${today()}"></div>
+        <div class="form-row"><label class="form-label">Entrada (R$)</label><input type="number" id="l-entrada" value="0"></div>
+        <div class="form-row"><label class="form-label">Resultado (R$)</label><input type="number" id="l-result" value="0"></div>
+        <div class="form-row"><label class="form-label">Status</label><select id="l-status"><option value="green">🟢 Green</option><option value="red">🔴 Red</option><option value="pending">⏳ Pendente</option></select></div>
+        <div class="form-row"><label class="form-label">Par (surebet)</label><input type="text" id="l-par" placeholder="Ex: Maria/Betano"></div>
+      </div>
+      <div class="form-row"><label class="form-label">Observações</label><textarea id="l-obs"></textarea></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-green" onclick="saveLogForm()">Salvar</button>
+    </div>
+  </div>`;
+}
+
+function saveLogForm(){
+  const g=x=>document.getElementById(x).value;
+  const logs=getLogs();
+  const obj={id:uid(),cpfId:g('l-cpf'),casa:g('l-casa'),tipo:g('l-tipo'),data:g('l-data'),entrada:+g('l-entrada'),resultado:+g('l-result'),status:g('l-status'),par:g('l-par'),obs:g('l-obs')};
+  if(!obj.cpfId||!obj.casa) return alert('Selecione CPF e casa');
+  logs.push(obj);saveLogs(logs);closeModal();
+}
+
+render();
+</script>
+</body>
+</html>
